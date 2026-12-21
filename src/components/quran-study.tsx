@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
+  AlignJustify,
+  ChevronDown,
+  List,
   Maximize2,
   Minimize2,
   Minus,
   Pause,
   Play,
   Plus,
+  SlidersHorizontal,
   SkipBack,
   SkipForward,
   Volume2,
@@ -42,11 +46,16 @@ export function QuranStudy({
   const [reader, setReader] = useState<string>(readers[0].id);
   const [repeat, setRepeat] = useState(1);
   const [fontSize, setFontSize] = useState(34);
+  // "verses" gives every ayah its own line; "flow" runs them together like a mushaf page.
+  const [layout, setLayout] = useState<"verses" | "flow">("verses");
   const [quiet, setQuiet] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState("");
   const [tafsirAyah, setTafsirAyah] = useState<number | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const readerPicker = useRef<HTMLDetailsElement>(null);
+  const repeatPicker = useRef<HTMLDetailsElement>(null);
   const shouldPlay = useRef(false);
   const repetitions = useRef(0);
   const first = useRef(true);
@@ -56,19 +65,31 @@ export function QuranStudy({
         reader?: string;
         repeat?: number;
         fontSize?: number;
+        layout?: string;
       } | null;
       if (saved) {
         if (readers.some((r) => r.id === saved.reader)) setReader(saved.reader!);
         if ([1, 3, 5, 10].includes(saved.repeat ?? 0)) setRepeat(saved.repeat!);
         if (saved.fontSize && saved.fontSize >= 24 && saved.fontSize <= 64)
           setFontSize(saved.fontSize);
+        if (saved.layout === "verses" || saved.layout === "flow") setLayout(saved.layout);
       }
+      // A comfortable starting size on phones until the reader picks one.
+      if (!saved?.fontSize && window.innerWidth < 700) setFontSize(28);
     } catch {
       /* Defaults remain available. */
     }
   }, []);
-  function saveSettings(patch: Partial<{ reader: string; repeat: number; fontSize: number }>) {
-    const next = { reader, repeat, fontSize, ...patch };
+  function saveSettings(
+    patch: Partial<{
+      reader: string;
+      repeat: number;
+      fontSize: number;
+      layout: "verses" | "flow";
+    }>,
+  ) {
+    const next = { reader, repeat, fontSize, layout, ...patch };
+    if (patch.layout) setLayout(patch.layout);
     if (patch.reader) setReader(patch.reader);
     if (patch.repeat) setRepeat(patch.repeat);
     if (patch.fontSize) setFontSize(patch.fontSize);
@@ -161,24 +182,54 @@ export function QuranStudy({
           {quiet ? <Minimize2 size={17} /> : <Maximize2 size={17} />}{" "}
           {quiet ? "إنهاء وضع القراءة" : "قراءة هادئة بملء الشاشة"}
         </button>
-        <div className="font-controls" aria-label="حجم الخط">
-          <button
-            type="button"
-            aria-label="تصغير الخط"
-            disabled={fontSize <= 24}
-            onClick={() => saveSettings({ fontSize: Math.max(24, fontSize - 2) })}
-          >
-            <Minus size={16} />
-          </button>
-          <span>{fontSize.toLocaleString("ar-EG")}</span>
-          <button
-            type="button"
-            aria-label="تكبير الخط"
-            disabled={fontSize >= 64}
-            onClick={() => saveSettings({ fontSize: Math.min(64, fontSize + 2) })}
-          >
-            <Plus size={16} />
-          </button>
+        <button
+          type="button"
+          className="mobile-tools-toggle secondary-button"
+          aria-expanded={toolsOpen}
+          aria-controls="reading-display-tools"
+          onClick={() => setToolsOpen(!toolsOpen)}
+        >
+          <SlidersHorizontal size={16} /> إعدادات العرض
+        </button>
+        <div
+          id="reading-display-tools"
+          className={`reading-display-tools${toolsOpen ? " is-open" : ""}`}
+        >
+          <div className="view-toggle" role="group" aria-label="طريقة عرض الآيات">
+            <button
+              type="button"
+              aria-pressed={layout === "verses"}
+              onClick={() => saveSettings({ layout: "verses" })}
+            >
+              <List size={16} /> آية بآية
+            </button>
+            <button
+              type="button"
+              aria-pressed={layout === "flow"}
+              onClick={() => saveSettings({ layout: "flow" })}
+            >
+              <AlignJustify size={16} /> متصل
+            </button>
+          </div>
+          <div className="font-controls" aria-label="حجم الخط">
+            <button
+              type="button"
+              aria-label="تصغير الخط"
+              disabled={fontSize <= 24}
+              onClick={() => saveSettings({ fontSize: Math.max(24, fontSize - 2) })}
+            >
+              <Minus size={16} />
+            </button>
+            <span>{fontSize.toLocaleString("ar-EG")}</span>
+            <button
+              type="button"
+              aria-label="تكبير الخط"
+              disabled={fontSize >= 64}
+              onClick={() => saveSettings({ fontSize: Math.min(64, fontSize + 2) })}
+            >
+              <Plus size={16} />
+            </button>
+          </div>
         </div>
       </div>
       {!quiet && (
@@ -187,32 +238,65 @@ export function QuranStudy({
             <Volume2 size={18} /> تلاوة آية بآية
           </h3>
           <div className="verse-player-settings">
-            <label>
-              القارئ
-              <select value={reader} onChange={(e) => saveSettings({ reader: e.target.value })}>
-                {readers.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              تكرار كل آية
-              <select
-                value={repeat}
-                onChange={(e) => {
-                  repetitions.current = 0;
-                  saveSettings({ repeat: Number(e.target.value) });
-                }}
-              >
-                {[1, 3, 5, 10].map((n) => (
-                  <option key={n} value={n}>
-                    {n.toLocaleString("ar-EG")} مرة
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="reader-picker">
+              <details ref={readerPicker}>
+                <summary>
+                  <span>القارئ</span>
+                  <span className="reader-picker-value">
+                    {readers.find((r) => r.id === reader)?.name}
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </span>
+                </summary>
+                <div className="reader-picker-options" role="group" aria-label="اختر القارئ">
+                  {readers.map((r) => (
+                    <button
+                      type="button"
+                      key={r.id}
+                      aria-pressed={reader === r.id}
+                      onClick={() => {
+                        saveSettings({ reader: r.id });
+                        if (readerPicker.current) {
+                          readerPicker.current.open = false;
+                          readerPicker.current.querySelector("summary")?.focus();
+                        }
+                      }}
+                    >
+                      {r.name}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </div>
+            <div className="reader-picker repeat-picker">
+              <details ref={repeatPicker}>
+                <summary>
+                  <span>تكرار كل آية</span>
+                  <span className="reader-picker-value">
+                    {repeat.toLocaleString("ar-EG")} مرة
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </span>
+                </summary>
+                <div className="reader-picker-options" role="group" aria-label="عدد مرات التكرار">
+                  {[1, 3, 5, 10].map((n) => (
+                    <button
+                      type="button"
+                      key={n}
+                      aria-pressed={repeat === n}
+                      onClick={() => {
+                        repetitions.current = 0;
+                        saveSettings({ repeat: n });
+                        if (repeatPicker.current) {
+                          repeatPicker.current.open = false;
+                          repeatPicker.current.querySelector("summary")?.focus();
+                        }
+                      }}
+                    >
+                      {n.toLocaleString("ar-EG")} مرة
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </div>
           </div>
           <div className="verse-player-controls">
             <button
@@ -262,41 +346,81 @@ export function QuranStudy({
         }}
       />
       <p className="bookmark-hint">اضغط على نص الآية للتفسير، أو رقمها لحفظها.</p>
-      <div className="ayah-flow" dir="rtl" style={{ fontSize: `${fontSize}px` }}>
+      <div
+        className={`ayah-flow${layout === "verses" ? " is-verses" : ""}`}
+        dir="rtl"
+        style={{ fontSize: `${fontSize}px` }}
+      >
         {surah.ayahs.map((verse) => {
           const n = verse.numberInSurah;
           const saved = bookmarks.some((b) => b.surah === surah.number && b.ayah === n);
+          // The last word stays glued to the ayah marker so the marker never wraps alone.
+          const full = verseText(verse.text, surah.number, n).trim();
+          const cut = full.lastIndexOf(" ");
+          const head = cut > 0 ? full.slice(0, cut + 1) : "";
+          const last = full.slice(cut + 1);
+          const label = `تفسير الآية ${n.toLocaleString("ar-EG")}`;
+          const open = () => {
+            if (shouldPlay.current) {
+              shouldPlay.current = false;
+              audio.current?.pause();
+              setPlaying(false);
+            }
+            select(n);
+            setTafsirAyah(n);
+          };
+          const onKey = (event: ReactKeyboardEvent) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              open();
+            }
+          };
           return (
             <span
               className={`ayah-piece${ayah === n ? " is-current-ayah" : ""}`}
               id={`ayah-${n}`}
               key={n}
             >
-              <button
-                type="button"
-                className="ayah-text-button"
-                onClick={() => {
-                  if (shouldPlay.current) {
-                    shouldPlay.current = false;
-                    audio.current?.pause();
-                    setPlaying(false);
-                  }
-                  select(n);
-                  setTafsirAyah(n);
-                }}
-                aria-label={`تفسير الآية ${n.toLocaleString("ar-EG")}`}
-              >
-                {verseText(verse.text, surah.number, n).trim()}
-              </button>
-              <button
-                type="button"
-                className={`ayah-number${saved ? " is-bookmarked" : ""}`}
-                aria-label={`حفظ أو إلغاء حفظ الآية ${n.toLocaleString("ar-EG")}`}
-                aria-pressed={saved}
-                onClick={() => toggleBookmark(surah.number, n)}
-              >
-                {n.toLocaleString("ar-EG")}
-              </button>
+              {/* Spans, not buttons: a button is laid out as one box, which breaks line wrapping. */}
+              {head && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className="ayah-text-button"
+                  onClick={open}
+                  onKeyDown={onKey}
+                  aria-label={label}
+                >
+                  {head}
+                </span>
+              )}
+              <span className="ayah-tail">
+                {head ? (
+                  <span className="ayah-text-button" onClick={open} aria-hidden="true">
+                    {last}
+                  </span>
+                ) : (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    className="ayah-text-button"
+                    onClick={open}
+                    onKeyDown={onKey}
+                    aria-label={label}
+                  >
+                    {last}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={`ayah-number${saved ? " is-bookmarked" : ""}`}
+                  aria-label={`حفظ أو إلغاء حفظ الآية ${n.toLocaleString("ar-EG")}`}
+                  aria-pressed={saved}
+                  onClick={() => toggleBookmark(surah.number, n)}
+                >
+                  {n.toLocaleString("ar-EG")}
+                </button>
+              </span>
             </span>
           );
         })}

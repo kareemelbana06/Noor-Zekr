@@ -158,7 +158,6 @@ function QuranPage() {
                   <span className="surah-order">{surah.number.toLocaleString("ar-EG")}</span>
                   <span className="surah-option-copy">
                     <strong>{surah.name.replace(/^سُورَةُ\s*/, "")}</strong>
-                    <small>{surah.englishNameTranslation}</small>
                   </span>
                   <span className="surah-ayah-count">
                     {surah.ayahs.length.toLocaleString("ar-EG")} آية
@@ -185,7 +184,6 @@ function QuranPage() {
             </span>
             <p>سورة</p>
             <h2>{selected.name.replace(/^سُورَةُ\s*/, "")}</h2>
-            <span className="surah-heading-subtitle">{selected.englishNameTranslation}</span>
             {selected.number !== 1 && selected.number !== 9 && (
               <p className="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
             )}

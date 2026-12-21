@@ -21,7 +21,7 @@ export function offlineAssets(): Plugin {
       ]) {
         hash.update(readFileSync(`public/${file}`));
       }
-      for (const file of ["AmiriQuran-Regular.ttf", "NotoSansArabic.ttf"])
+      for (const file of ["AmiriQuran-Regular.ttf", "NotoSansArabic.ttf", "ElMessiri.ttf"])
         hash.update(readFileSync(`public/fonts/${file}`));
       for (const name of files.sort()) {
         const item = bundle[name]!;

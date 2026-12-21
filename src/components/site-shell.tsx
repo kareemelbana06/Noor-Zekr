@@ -13,10 +13,11 @@ const links = [
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dark, setDark] = useState(false);
+  // The night theme is the default look; a saved "light" choice overrides it.
+  const [dark, setDark] = useState(true);
   useEffect(() => {
     try {
-      setDark(localStorage.getItem("noor-theme") === "dark");
+      setDark(localStorage.getItem("noor-theme") !== "light");
     } catch {
       /* Use the default theme. */
     }
@@ -129,7 +130,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main id="main-content">{children}</main>
-      <nav className="mobile-dock" aria-label="التنقل السريع">
+      <nav className="mobile-dock" aria-label="التنقل السريع" onClick={() => setMenuOpen(false)}>
         <Link
           to="/"
           className={pathname === "/" && !libraryActive ? "active" : ""}

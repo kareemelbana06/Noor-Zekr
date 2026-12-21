@@ -13,6 +13,7 @@ import { type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import siteCss from "../site.css?url";
 import studyCss from "../study.css?url";
+import legendCss from "../legend.css?url";
 import { SiteShell } from "../components/site-shell";
 
 function NotFoundComponent() {
@@ -78,7 +79,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#174c38" },
+      { name: "theme-color", content: "#050f0c" },
       { title: "نور وذِكر | زادك اليومي من الإيمان" },
       { name: "description", content: "موقع عربي للقرآن الكريم والأذكار والأدعية ومواقيت الصلاة." },
       { property: "og:title", content: "نور وذِكر" },
@@ -93,6 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "stylesheet", href: siteCss },
       { rel: "stylesheet", href: studyCss },
+      { rel: "stylesheet", href: legendCss },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icon-192.png" },

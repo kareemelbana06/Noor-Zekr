@@ -166,8 +166,61 @@ body {
 .verse-player-settings {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 12px;
   margin: 12px 0;
+}
+
+.reader-picker {
+  flex: 1 1 165px;
+  max-width: 250px;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.repeat-picker {
+  flex: 0 1 110px;
+}
+
+.reader-picker summary {
+  display: grid;
+  gap: 5px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.reader-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.reader-picker-value,
+.reader-picker-options button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink);
+  padding: 8px 10px;
+  text-align: start;
+}
+
+.reader-picker-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.reader-picker-options {
+  display: grid;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.reader-picker-options button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: var(--tint);
+  font-weight: 700;
 }
 
 .verse-player-settings label,
@@ -188,13 +241,10 @@ body {
 }
 
 .verse-player-controls .play-control {
-  background: var(--green);
+  background: var(--panel-2);
   color: var(--surface);
 }
 
-.site[data-theme="dark"] .verse-player-controls .play-control {
-  color: #10221e;
-}
 
 .quran-study .ayah-flow,
 .tafsir-verse {
@@ -220,7 +270,7 @@ body {
 }
 
 .ayah-piece.is-current-ayah {
-  background: color-mix(in srgb, var(--green) 16%, transparent);
+  background: color-mix(in srgb, var(--panel-2) 16%, transparent);
 }
 
 .ayah-text-button:focus-visible,
@@ -280,7 +330,7 @@ body {
   font-size: 1.6rem;
   padding: 12px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--green) 10%, transparent);
+  background: color-mix(in srgb, var(--panel-2) 10%, transparent);
 }
 
 .tafsir-text {
@@ -347,5 +397,65 @@ body {
 
   .study-toolbar {
     gap: 8px;
+  }
+}
+
+.reading-display-tools {
+  display: contents;
+}
+
+.site .mobile-tools-toggle {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .site .mobile-tools-toggle {
+    display: inline-flex;
+  }
+
+  .site .reading-display-tools {
+    display: none;
+    width: 100%;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .site .reading-display-tools.is-open {
+    display: flex;
+  }
+
+  .site .study-toolbar strong {
+    flex: 1 0 100%;
+  }
+
+  .site .study-toolbar .secondary-button,
+  .site .reader-picker-options button,
+  .site .reader-picker-value,
+  .site .font-controls button,
+  .site .verse-player-controls button,
+  .site .view-toggle button {
+    min-height: 44px;
+  }
+
+  .site .verse-player-controls {
+    gap: 8px;
+  }
+
+  .site .verse-player-controls button {
+    min-width: 44px;
+  }
+
+  .site .verse-player-controls > span {
+    flex: 1 0 100%;
+  }
+
+  .site .quiet-reading .study-toolbar {
+    max-height: 55dvh;
+    overflow-y: auto;
+  }
+
+  .site .ayah-piece {
+    scroll-margin-block: 90px 80px;
   }
 }
