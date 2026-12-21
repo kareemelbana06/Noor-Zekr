@@ -10,6 +10,7 @@ const STATIC = [
   "/mosque-night.svg",
   "/fonts/AmiriQuran-Regular.ttf",
   "/fonts/NotoSansArabic.ttf",
+  "/fonts/ElMessiri.ttf",
 ];
 const version = new URL(self.location.href).searchParams.get("v") || "local";
 const cacheName = PREFIX + version;
